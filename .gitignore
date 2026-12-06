@@ -1,0 +1,6 @@
+# internal notes, not for the public repo
+说明.md
+
+node_modules/
+*.tgz
+.DS_Store

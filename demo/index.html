@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krs UI — Real Liquid Glass for the web</title>
+<link rel="stylesheet" href="../src/krs.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; overflow-x: hidden; }
+  svg { display: block; }
+
+  /* one cool glow behind the phone — drawn once, never animated */
+  .glow {
+    position: absolute; z-index: 0; left: 50%; top: 40px;
+    width: 760px; height: 620px; translate: -50% 0;
+    background:
+      radial-gradient(closest-side at 38% 45%, rgba(0,122,255,.42), transparent),
+      radial-gradient(closest-side at 64% 55%, rgba(88,86,214,.36), transparent),
+      radial-gradient(closest-side at 50% 80%, rgba(0,199,190,.22), transparent);
+    filter: blur(40px); pointer-events: none;
+  }
+  :root[data-theme="dark"] .glow { opacity: .75; }
+
+  .hero { position: relative; z-index: 1; text-align: center; padding: 88px 24px 0; }
+  .hero h1 { font-size: clamp(40px, 6.4vw, 64px); }
+  .hero p { max-width: 540px; margin: 18px auto 0; font-size: 19px; color: var(--krs-label-2); }
+  .install {
+    display: inline-flex; align-items: center; gap: 10px; margin-top: 28px;
+    height: 44px; padding: 0 20px; border-radius: 22px; background: var(--krs-fill);
+    font: 500 15px/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--krs-label);
+  }
+  .install span { color: var(--krs-label-3); }
+
+  /* ── phone ── */
+  .stage { position: relative; display: grid; place-items: center; padding: 56px 0 120px; overflow-x: clip; }
+  .phone {
+    position: relative; z-index: 1;
+    width: 350px; height: 716px; padding: 11px;
+    border-radius: 60px; background: #1d1d1f;
+    box-shadow: 0 0 0 1.5px #3a3a3c inset, 0 40px 80px rgba(0,0,0,.18);
+  }
+  .screen {
+    position: relative; height: 100%; overflow: hidden;
+    border-radius: 49px; background: var(--krs-bg);
+  }
+  .island { position: absolute; z-index: 60; top: 11px; left: 50%; translate: -50% 0; width: 104px; height: 30px; border-radius: 15px; background: #000; }
+  .scroll { height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .scroll .krs-appbar { padding-top: 50px; height: 100px; }
+  .scroll .krs-large-title { margin-top: 2px; }
+
+  .count { margin: -8px 20px 14px; font-size: 15px; color: var(--krs-label-2); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+  .grid img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .grid img.wide { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; height: 100%; }
+
+  /* the bars float over the photos, as in Photos on iOS 26 */
+  .scroll .krs-tabbar-wrap { position: sticky; margin-top: -92px; }
+  .scroll .krs-tabbar-wrap { padding: 8px 14px 22px; }
+  .scroll .krs-tabbar { height: 60px; }
+  .scroll .krs-tabbar-wrap > .krs-icon-btn { width: 60px; height: 60px; }
+
+  .note { position: relative; z-index: 1; text-align: center; color: var(--krs-label-2); font-size: 15px; margin-top: 28px; }
+
+
+  /* ── components showcase ── */
+  .parts { max-width: 980px; margin: 0 auto; padding: 40px 24px 120px; }
+  .parts > h2 { text-align: center; font-size: clamp(32px, 4.6vw, 48px); margin-bottom: 48px; }
+  .bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tile {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; flex-direction: column; gap: 20px; min-height: 340px; padding: 28px; border-radius: 30px;
+    background: #333 var(--img) center/cover;
+  }
+  /* a soft dark fade at the bottom keeps the caption readable */
+  .tile::after { content: ""; position: absolute; inset: 55% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(0,0,0,.45)); pointer-events: none; }
+  .tile .cap { margin-top: auto; font-size: 13px; color: rgba(255,255,255,.82); }
+  .tile .cap b { display: block; font-size: 17px; font-weight: 600; color: #fff; letter-spacing: -.012em; }
+  .tile .krs-list { margin: 0 -12px; }
+  .icons { display: flex; gap: 22px; justify-content: center; padding: 18px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .widgets { display: flex; gap: 12px; }
+  .widgets .krs-widget { flex: 1 1 0; min-width: 0; min-height: 168px; }
+  @media (max-width: 760px) { .bento { grid-template-columns: minmax(0, 1fr); } }
+
+  @media (max-width: 420px) {
+    .phone { width: 326px; height: 668px; }
+  }
+</style>
+</head>
+<body class="krs-root">
+
+<nav class="krs-navbar krs-glass">
+  <a class="krs-navbar__brand" href="#">Krs UI</a>
+  <div class="krs-navbar__links">
+    <a href="#components" aria-current="page">Components</a>
+    <a href="https://github.com/KrsKa98/krs-ui#readme">Docs</a>
+    <a href="https://github.com/KrsKa98/krs-ui">GitHub</a>
+  </div>
+  <div class="krs-navbar__end">
+    <button class="krs-icon-btn" id="theme" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a.6.6 0 0 0-.8-.7A9.4 9.4 0 1 0 21.1 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+    </button>
+    <a class="krs-btn krs-btn--primary krs-btn--sm" href="https://github.com/KrsKa98/krs-ui#quick-start">Get started</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <h1 class="krs-title">Real Liquid Glass.<br><span class="krs-dim">Not another blur.</span></h1>
+  <p>The edges actually bend the light behind them. iOS 26 bars, sheets, controls and widgets in one CSS file. Zero dependencies.</p>
+  <div class="install"><span>$</span> npm i krs-ui</div>
+</header>
+
+<section class="stage">
+  <div class="glow"></div>
+  <div class="phone">
+    <div class="screen">
+      <div class="island"></div>
+      <div class="scroll" data-krs-scroll>
+
+        <div class="krs-appbar">
+          <div class="krs-appbar__start">
+            <button class="krs-icon-btn krs-glass" aria-label="Back">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>
+            </button>
+          </div>
+          <div class="krs-appbar__title">Library</div>
+          <div class="krs-appbar__end">
+            <button class="krs-icon-btn krs-glass" aria-label="Add">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+        <h2 class="krs-large-title">Library</h2>
+
+        <p class="count">2,481 Photos</p>
+        <div class="grid">
+          <img class="wide" src="photos/p16844681.jpg" alt="" loading="lazy">
+          <img src="photos/p41339830.jpg" alt="" loading="lazy">
+          <img src="photos/p31854533.jpg" alt="" loading="lazy">
+          <img src="photos/p33954058.jpg" alt="" loading="lazy">
+          <img src="photos/p22940236.jpg" alt="" loading="lazy">
+          <img src="photos/p33562216.jpg" alt="" loading="lazy">
+          <img src="photos/p10081951.jpg" alt="" loading="lazy">
+          <img src="photos/p34882731.jpg" alt="" loading="lazy">
+          <img src="photos/p33954058.jpg" alt="" loading="lazy">
+          <img src="photos/p22940236.jpg" alt="" loading="lazy">
+          <img src="photos/p33562216.jpg" alt="" loading="lazy">
+          <img src="photos/p10081951.jpg" alt="" loading="lazy">
+          <img src="photos/p34882731.jpg" alt="" loading="lazy">
+          <img class="wide" src="photos/p16844681.jpg" alt="" loading="lazy">
+          <img src="photos/p41339830.jpg" alt="" loading="lazy">
+          <img src="photos/p31854533.jpg" alt="" loading="lazy">
+          <img src="photos/p33562216.jpg" alt="" loading="lazy">
+          <img src="photos/p10081951.jpg" alt="" loading="lazy">
+          <img src="photos/p34882731.jpg" alt="" loading="lazy">
+          <img src="photos/p16844681.jpg" alt="" loading="lazy">
+          <img src="photos/p41339830.jpg" alt="" loading="lazy">
+          <img src="photos/p31854533.jpg" alt="" loading="lazy">
+          <img src="photos/p33954058.jpg" alt="" loading="lazy">
+          <img src="photos/p22940236.jpg" alt="" loading="lazy">
+        </div>
+
+        <div class="krs-tabbar-wrap">
+          <div class="krs-tabbar krs-glass" aria-label="Main">
+            <button class="krs-tab" aria-selected="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="8" rx="2.4"/><rect x="3" y="13" width="8" height="8" rx="2.4"/><rect x="13" y="13" width="8" height="8" rx="2.4"/></svg>
+              Library
+            </button>
+            <button class="krs-tab">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="2.6" width="11" height="2.2" rx="1.1" opacity=".55"/><rect x="4.5" y="5.8" width="15" height="2.2" rx="1.1" opacity=".8"/><rect x="2.6" y="9" width="18.8" height="12.4" rx="3"/></svg>
+              Albums
+            </button>
+            <button class="krs-tab">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6s-7.6-4.5-9.4-9.2C1.3 8 3.4 4.4 7 4.4c2.1 0 3.6 1.1 5 2.9 1.4-1.8 2.9-2.9 5-2.9 3.6 0 5.7 3.6 4.4 7-1.8 4.7-9.4 9.2-9.4 9.2z"/></svg>
+              For You
+            </button>
+            <button class="krs-tab">
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.6" r="4.3"/><path d="M3.8 19.6c0-3.9 3.7-6.6 8.2-6.6s8.2 2.7 8.2 6.6c0 .7-.5 1-1.1 1H4.9c-.6 0-1.1-.3-1.1-1z"/></svg>
+              People
+            </button>
+          </div>
+          <button class="krs-icon-btn krs-glass" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 5 5"/></svg>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  <p class="note">Scroll the photos. Drag the tab bar. Watch the edges.</p>
+</section>
+
+<section class="parts" id="components">
+  <h2 class="krs-title">Every piece, one spec.<br><span class="krs-dim">Light and dark.</span></h2>
+  <div class="bento">
+
+    <div class="tile krs-on-media" style="--img: url(photos/p10081951.jpg); background-position: center 60%">
+      <div class="krs-segmented krs-segmented--block krs-glass">
+        <button class="krs-segment" aria-selected="true">Day</button>
+        <button class="krs-segment">Week</button>
+        <button class="krs-segment">Month</button>
+        <button class="krs-segment">Year</button>
+      </div>
+      <div class="row">
+        <button class="krs-btn krs-btn--primary" data-krs-open="share">Open sheet</button>
+        <button class="krs-btn krs-glass">Secondary</button>
+      </div>
+      <p class="cap"><b>Segmented control, buttons, sheet</b>The thumb springs between segments. The sheet drags down to close.</p>
+    </div>
+
+    <div class="tile krs-on-media" style="--img: url(photos/p31854533.jpg)">
+      <div class="widgets">
+        <div class="krs-widget krs-glass" style="--c: #ff6961">
+          <div class="krs-widget__head">Move</div>
+          <svg class="krs-ring" viewBox="0 0 36 36" style="--p:.72; margin-top: 12px"><circle cx="18" cy="18" r="15.9" pathLength="100"/><circle cx="18" cy="18" r="15.9" pathLength="100"/></svg>
+          <div class="krs-widget__foot"><b>432 / 600 kcal</b>72% of goal</div>
+        </div>
+        <div class="krs-widget krs-glass" style="--c: #ffb340">
+          <div class="krs-widget__head">Steps</div>
+          <div class="krs-widget__value">8,412</div>
+          <div class="krs-widget__foot"><b>Up 12%</b>vs. last week</div>
+        </div>
+      </div>
+      <p class="cap"><b>Clear widgets</b>Tinted title, rounded numbers, a bold line and a quiet one.</p>
+    </div>
+
+    <div class="tile krs-on-media" style="--img: url(photos/p41339830.jpg)">
+      <ul class="krs-list krs-list--icons krs-glass">
+        <li class="krs-row">
+          <span class="krs-row__icon" style="--c: var(--krs-blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.4 3.4 0 0 1 5 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></svg></span>
+          <span class="krs-row__title">Wi‑Fi</span>
+          <input type="checkbox" class="krs-switch" role="switch" checked aria-label="Wi-Fi">
+        </li>
+        <li class="krs-row">
+          <span class="krs-row__icon" style="--c: var(--krs-indigo)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 14.4A7.9 7.9 0 0 1 9.6 4.4a.55.55 0 0 0-.7-.7A8.7 8.7 0 1 0 20.3 15.1a.55.55 0 0 0-.7-.7z"/></svg></span>
+          <span class="krs-row__title">Sleep Focus</span>
+          <input type="checkbox" class="krs-switch" role="switch" aria-label="Sleep Focus">
+        </li>
+        <li><a class="krs-row krs-row--link" href="#notifications">
+          <span class="krs-row__icon" style="--c: var(--krs-red)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a6 6 0 0 0-6 6v4l-1.6 2.6c-.3.6 0 1.4.8 1.4h13.6c.8 0 1.1-.8.8-1.4L18 13V9a6 6 0 0 0-6-6zm-2.6 15.6a2.6 2.6 0 0 0 5.2 0z"/></svg></span>
+          <span class="krs-row__title">Notifications</span>
+          <span class="krs-row__value">Badges</span>
+        </a></li>
+      </ul>
+      <p class="cap"><b>Glass list</b>Control Center-style rows, icons and the new wider switch.</p>
+    </div>
+
+    <div class="tile krs-on-media" style="--img: url(photos/p33954058.jpg)">
+      <div class="icons">
+        <div><span class="krs-app-icon krs-glass" style="--c: var(--krs-pink)">🎧</span><span class="krs-app-icon-label">Music</span></div>
+        <div><span class="krs-app-icon krs-glass" style="--c: var(--krs-blue)">🌤️</span><span class="krs-app-icon-label">Weather</span></div>
+        <div><span class="krs-app-icon krs-glass" style="--c: var(--krs-orange)">📒</span><span class="krs-app-icon-label">Notes</span></div>
+        <div><span class="krs-app-icon krs-glass" style="--c: var(--krs-green)">🌿</span><span class="krs-app-icon-label">Garden</span></div>
+      </div>
+      <p class="cap"><b>Glass icons</b>Clear glass, a glow of its own color, a full-color object.</p>
+    </div>
+
+  </div>
+</section>
+
+<dialog class="krs-sheet" id="share" aria-labelledby="share-title">
+  <button class="krs-sheet__grabber" aria-label="Close"></button>
+  <div class="krs-sheet__head">
+    <h2 id="share-title">Share Album</h2>
+    <button class="krs-icon-btn" data-krs-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="krs-sheet__body">
+    <ul class="krs-list" style="background: var(--krs-card)">
+      <li class="krs-row"><span class="krs-row__title">Shared Album<small>Anyone with the link can view</small></span><input type="checkbox" class="krs-switch" role="switch" checked aria-label="Shared Album"></li>
+      <li class="krs-row"><span class="krs-row__title">Allow Comments</span><input type="checkbox" class="krs-switch" role="switch" aria-label="Allow Comments"></li>
+    </ul>
+  </div>
+  <div class="krs-sheet__actions">
+    <button class="krs-btn krs-btn--primary" data-krs-close>Copy Link</button>
+  </div>
+</dialog>
+
+<script type="module">
+  import "../src/krs.js";
+  const root = document.documentElement;
+  const dark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.getElementById("theme").onclick = () => { root.dataset.theme = dark() ? "light" : "dark"; };
+</script>
+</body>
+</html>
