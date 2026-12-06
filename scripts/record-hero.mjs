@@ -122,7 +122,8 @@ try {
   })()`);
 
   const [tx, ty] = await center(".krs-tab");
-  const tabW = await evaluate(`document.querySelector(".krs-tab").offsetWidth`);
+  // on-screen width (the demo phone screen is scaled down)
+  const tabW = await evaluate(`document.querySelector(".krs-tab").getBoundingClientRect().width`);
   mouse = { x: tx, y: ty + 40, down: false };
 
   await send("Page.startScreencast", { format: "jpeg", quality: 88, everyNthFrame: 1 });
@@ -132,11 +133,11 @@ try {
   await scrollPhoto(560, 2400);
   await sleep(300);
 
-  // 2. press the selected tab and drag the bubble across the bar, then settle on the second tab
+  // 2. press the selected tab (it lifts into a lens), drag it across the bar, then settle on the second tab
   await moveTo(tx, ty, 250);
   await press();
-  await sleep(250);
-  await moveTo(tx + tabW * 3, ty, 1100);
+  await sleep(300);
+  await moveTo(tx + tabW * 2, ty, 900);
   await sleep(350);
   await moveTo(tx + tabW, ty, 700);
   await sleep(150);
@@ -144,9 +145,15 @@ try {
   await moveTo(tx + tabW, ty + 60, 200);
   await sleep(700);
 
-  // 3. scroll back a little
+  // 3. scroll back a little, then tap the first tab: the lens flies over and sinks back
   await scrollPhoto(260, 1300);
-  await sleep(250);
+  await sleep(150);
+  await moveTo(tx, ty, 300);
+  await press();
+  await sleep(70);
+  await release();
+  await moveTo(tx, ty + 60, 200);
+  await sleep(700);
 
   // 4. open the sheet, then drag it down by its grabber
   await evaluate(`document.getElementById("share")._krs.open()`);
@@ -184,7 +191,7 @@ try {
   mkdirSync(still);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-vf", "fps=25,scale=380:-2:flags=lanczos", join(still, "s%04d.png")]);
   const pngs = readdirSync(still).filter(f => f.endsWith(".png")).sort().map(f => join(still, f));
-  execFileSync("img2webp", ["-loop", "0", "-d", "40", "-lossy", "-q", "72", "-m", "4", ...pngs, "-o", webp]);
+  execFileSync("img2webp", ["-loop", "0", "-d", "40", "-lossy", "-q", "88", "-m", "6", "-sharp_yuv", ...pngs, "-o", webp]);
   console.log(JSON.stringify({ frames: shots.length, seconds: +(shots.at(-1).t - shots[0].t).toFixed(1), mp4, webp }));
 } finally {
   try { ws?.close(); } catch {}

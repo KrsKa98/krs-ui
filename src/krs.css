@@ -42,6 +42,12 @@
   --krs-glass-shadow: 0 6px 24px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .06);
   --krs-glass-selected: rgba(0, 0, 0, .07);
   --krs-glass-thumb: rgba(255, 255, 255, .7);
+  /* tab bar selection: grey capsule at rest, clear lens while pressed */
+  --krs-tab-pill: rgba(0, 0, 0, .07);
+  --krs-lens-fill: rgba(255, 255, 255, .06);
+  --krs-lens-rim: inset 0 0 0 1px rgba(255,255,255,.7), inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1.5px 2px rgba(255,255,255,.55),
+    inset 5px 0 6px -3px rgba(80,190,255,.38), inset -5px 0 6px -3px rgba(255,110,200,.32);
+  --krs-lens-shadow: 0 6px 18px rgba(0, 0, 0, .14), 0 1px 3px rgba(0, 0, 0, .08);
 
   /* shape & motion */
   --krs-r-card: 28px;
@@ -69,6 +75,9 @@
   --krs-glass-selected: rgba(255, 255, 255, .14);
   --krs-orange: #ff9f0a; --krs-red: #ff453a; --krs-green: #30d158; --krs-blue: #0a84ff; --krs-indigo: #5e5ce6; --krs-purple: #bf5af2; --krs-pink: #ff375f; --krs-mint: #63e6e2; --krs-brown: #ac8e68;
     --krs-seg-thumb: #636366; --krs-glass-thumb: rgba(255,255,255,.22); --krs-switch-off: rgba(120,120,128,.32);
+    --krs-tab-pill: rgba(255,255,255,.14); --krs-lens-fill: rgba(255,255,255,.03);
+    --krs-lens-rim: inset 0 0 0 1px rgba(255,255,255,.32), inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -1.5px 2px rgba(255,255,255,.22), inset 5px 0 6px -3px rgba(80,190,255,.3), inset -5px 0 6px -3px rgba(255,110,200,.26);
+    --krs-lens-shadow: 0 6px 20px rgba(0, 0, 0, .45);
     color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -87,6 +96,9 @@
     --krs-glass-selected: rgba(255, 255, 255, .14);
     --krs-orange: #ff9f0a; --krs-red: #ff453a; --krs-green: #30d158; --krs-blue: #0a84ff; --krs-indigo: #5e5ce6; --krs-purple: #bf5af2; --krs-pink: #ff375f; --krs-mint: #63e6e2; --krs-brown: #ac8e68;
     --krs-seg-thumb: #636366; --krs-glass-thumb: rgba(255,255,255,.22); --krs-switch-off: rgba(120,120,128,.32);
+    --krs-tab-pill: rgba(255,255,255,.14); --krs-lens-fill: rgba(255,255,255,.03);
+    --krs-lens-rim: inset 0 0 0 1px rgba(255,255,255,.32), inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -1.5px 2px rgba(255,255,255,.22), inset 5px 0 6px -3px rgba(80,190,255,.3), inset -5px 0 6px -3px rgba(255,110,200,.26);
+    --krs-lens-shadow: 0 6px 20px rgba(0, 0, 0, .45);
     color-scheme: dark;
   }
 }
@@ -213,14 +225,15 @@
 .krs-large-title { margin: 4px 20px 12px; font-size: 34px; font-weight: 600; letter-spacing: -.015em; line-height: 1.15; }
 
 /* ───────────── Tab bar (iOS 26) ─────────────
- * Floating capsule. The selected tab sits in a glass bubble that
- * springs to the tapped tab and can be dragged across tabs.
+ * Floating capsule, sizes measured on iOS: 62px tall, 21px from the screen
+ * edges. The selection rests as a flat grey capsule; pressed, krs.js swells
+ * it into a clear glass lens that rides over the tabs and can be dragged.
  * Optional separate round button (search) to the right.
  */
 .krs-tabbar-wrap {
   position: sticky; bottom: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 8px 21px max(20px, calc(env(safe-area-inset-bottom) - 12px));
   pointer-events: none;
 }
 .krs-tabbar-wrap > * { pointer-events: auto; }
@@ -232,17 +245,22 @@
   touch-action: pan-y;
   user-select: none; -webkit-user-select: none;
 }
-.krs-tabbar__bubble {
-  position: absolute; top: 4px; bottom: 4px; left: 0;
-  width: var(--krs-tab-w);
-  transform: translateX(var(--krs-tab-x));
-  border-radius: 27px;
-  background: var(--krs-glass-selected);
-  transition: transform var(--krs-dur) var(--krs-spring), width var(--krs-dur) var(--krs-spring), scale .35s var(--krs-spring), background .2s;
+/* both layers are sized and moved every frame by krs.js */
+.krs-tabbar__bubble, .krs-tabbar__lens {
+  position: absolute; left: 0; top: 50%;
+  border-radius: 999px;
   pointer-events: none;
+  will-change: transform, width, height;
 }
-.krs-tabbar.is-pressing .krs-tabbar__bubble { scale: 1.08 1.1; }
-.krs-tabbar.is-dragging .krs-tabbar__bubble { transition: width var(--krs-dur) var(--krs-spring), scale .35s var(--krs-spring); }
+.krs-tabbar__bubble { background: var(--krs-tab-pill); }
+.krs-tabbar__lens {
+  z-index: 2; visibility: hidden; opacity: 0;
+  background: var(--krs-lens-fill);
+  -webkit-backdrop-filter: saturate(150%) brightness(1.04);
+  backdrop-filter: saturate(150%) brightness(1.04);
+  box-shadow: var(--krs-lens-rim), var(--krs-lens-shadow);
+}
+.krs-tabbar__lens.krs-has-lens { backdrop-filter: var(--krs-lens) saturate(150%) brightness(1.04); }
 .krs-tab {
   position: relative; z-index: 1; flex: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -253,7 +271,7 @@
   transition: color .25s;
   -webkit-tap-highlight-color: transparent;
 }
-.krs-tab svg { width: 26px; height: 26px; transition: transform .4s var(--krs-spring); }
+.krs-tab svg { width: 28px; height: 28px; transition: transform .4s var(--krs-spring); }
 .krs-tab[aria-selected="true"] { color: var(--krs-tint); }
 .krs-tab:active svg { transform: scale(.88); }
 .krs-tab:focus-visible { outline: 2px solid var(--krs-tint); outline-offset: -4px; }
@@ -493,7 +511,6 @@ a.krs-row { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .krs-btn, .krs-icon-btn, .krs-tab svg, .krs-appbar__title, .krs-tabbar__bubble { transition-duration: .01s !important; }
   .krs-btn:active, .krs-icon-btn:active, .krs-tab:active svg { transform: none; }
-  .krs-tabbar.is-pressing .krs-tabbar__bubble { scale: none; }
   .krs-segmented__thumb, .krs-switch, .krs-switch::after, .krs-sheet, .krs-sheet::backdrop { transition-duration: .01s !important; }
   .krs-switch:active::after, .krs-segmented.is-pressing .krs-segmented__thumb { scale: none; }
 }

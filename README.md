@@ -5,7 +5,7 @@
 <p align="center"><a href="README.zh-CN.md">中文</a></p>
 
 <p align="center">
-  <img src="docs/hero.webp" alt="Krs UI: photos scrolling under a glass tab bar whose edges bend them, the bubble dragged across tabs, a glass sheet dragged closed" width="380">
+  <img src="docs/hero.webp" alt="Krs UI: photos scrolling under a glass tab bar whose edges bend them, the selection lifted into a glass lens and dragged across tabs, a glass sheet dragged closed" width="380">
 </p>
 
 Most "Liquid Glass" on the web is a white box with `backdrop-filter: blur(20px)`. That is frosted glass, the look iOS shipped in 2013.
@@ -25,7 +25,7 @@ npm i krs-ui
 | Edges bend the light behind them | ❌ | ✅ Real SVG refraction |
 | Clear in the middle, not milky | ❌ `blur(20px)` + white | ✅ 3px blur, 20% tint |
 | A complete iOS 26 interface | ❌ One card or button | ✅ 12 components, one spec |
-| Draggable tab bubble, drag-to-dismiss sheets | ❌ | ✅ |
+| Tab bar lens that stretches and springs like iOS, drag-to-dismiss sheets | ❌ | ✅ |
 | Light and dark with iOS system colors | Partly | ✅ |
 | Safari, Firefox and low-end phones | Breaks or looks muddy | ✅ Automatic fallbacks |
 | Reduced motion, keyboard, screen readers | Rarely | ✅ |
@@ -36,9 +36,9 @@ npm i krs-ui
 
 - **It actually refracts.** In Chromium browsers every glass element gets its own lens, an SVG displacement map that bends only the rim and keeps the middle clear. The map is built once per element size, never per frame.
 - **Clear, not frosted.** Light blur, a thin tint, inner highlights for thickness, and a specular rim that is bright top-left and fades bottom-right.
-- **The full system, not one effect.** Navbar, iOS nav bar with large title, tab bar with a draggable bubble, segmented control, the new wide switch, inset grouped lists, widgets, glass app icons and bottom sheets. Spacing, type, radius and color all follow one spec.
+- **The full system, not one effect.** Navbar, iOS nav bar with large title, tab bar with a draggable glass lens, segmented control, the new wide switch, inset grouped lists, widgets, glass app icons and bottom sheets. Spacing, type, radius and color all follow one spec.
 - **Honest everywhere else.** Safari and Firefox get clean clear glass. Devices reporting under 4 GB RAM or under 4 cores skip refraction. In Chromium, the system "Reduce transparency" setting makes glass solid.
-- **Feels right.** Overshooting spring curves, press states, drag-to-dismiss sheets, and `prefers-reduced-motion` respected.
+- **Feels right.** The tab bar lens was matched frame by frame against iOS: it swells taller than the bar, stretches with its speed, overshoots and settles, all on real spring physics. Plus press states, drag-to-dismiss sheets, and `prefers-reduced-motion` respected.
 - **Accessible.** ARIA tabs with roving focus and arrow keys, tabs that also work by plain click (screen readers, voice control), native `<dialog>` sheets, real checkbox switches, and secondary text tuned to pass WCAG AA.
 - **Ships with an AI skill.** Drop it into Claude Code and your agent builds pages in this style instead of guessing (see [AI skill](#ai-skill)).
 
@@ -106,7 +106,7 @@ Set `aria-selected` only in the first render and let the library own it afterwar
 | Glass material | `.krs-glass` | Put it over photos or colorful content. Glass over nothing is just grey. |
 | Navbar | `.krs-navbar` | Floating capsule for websites. |
 | App bar | `.krs-appbar` + `.krs-large-title` | Put `.krs-large-title` right after the bar, in the same parent. The inline title fades in as the large title scrolls away. If the page scrolls inside a box, add `data-krs-scroll` to that box. |
-| Tab bar | `.krs-tabbar-wrap` > `div.krs-tabbar` > `button.krs-tab` | Bubble springs to the tapped tab. Press and drag it across tabs. |
+| Tab bar | `.krs-tabbar-wrap` > `div.krs-tabbar` > `button.krs-tab` | Pressed, the selection swells into a clear glass lens, springs to the tapped tab and can be dragged across tabs, then sinks back into a grey capsule. |
 | Buttons | `.krs-btn`, `.krs-btn--primary`, `.krs-icon-btn` | Capsules. Add `.krs-glass` for the glass version. |
 | Segmented control | `.krs-segmented` > `button.krs-segment` | Sliding thumb. |
 | Switch | `<input type="checkbox" class="krs-switch" role="switch">` | The iOS 26 wide switch. The knob stretches while pressed. |

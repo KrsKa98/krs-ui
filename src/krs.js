@@ -14,7 +14,7 @@ const KEYS = (i, n) => ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n -
 
 /* A row of tabs/segments with a sliding indicator, roving focus and arrow keys.
  * Shared by the tab bar and the segmented control. */
-function slidingList(el, { item, indicator, x, w, detailKey, drag }) {
+function slidingList(el, { item, indicator, x, w, detailKey, motion }) {
   const items = () => [...el.querySelectorAll(item)];
   if (!items().length) return null;
   const ac = new AbortController(), on = { signal: ac.signal };
@@ -23,10 +23,12 @@ function slidingList(el, { item, indicator, x, w, detailKey, drag }) {
   if (!ind) { ind = document.createElement("span"); ind.className = indicator; el.prepend(ind); }
   ind.setAttribute("aria-hidden", "true");
   if (!el.hasAttribute("role")) el.setAttribute("role", "tablist");
+  const mo = motion?.(el, ind);
 
   const current = () => items().find(t => t.getAttribute("aria-selected") === "true") || items()[0];
   const place = (t, instant) => {
     if (!t) return;
+    if (mo) return mo.to(t, instant);
     if (instant) ind.style.transition = "none";
     el.style.setProperty(x, t.offsetLeft + "px");
     el.style.setProperty(w, t.offsetWidth + "px");
@@ -56,8 +58,14 @@ function slidingList(el, { item, indicator, x, w, detailKey, drag }) {
     if (t && el.contains(t)) select(t, { silent: t === current() });
   }, on);
 
-  // Press feedback, plus (tab bar) dragging the bubble across tabs
+  // Press feedback. With `motion` (tab bar) the indicator lifts into a lens,
+  // jumps to the pressed tab and can be dragged across the others.
   let d = null;
+  const centre = t => t.offsetLeft + t.offsetWidth / 2;
+  const local = e => { // pointer x in the bar's own (unscaled) pixels
+    const r = el.getBoundingClientRect();
+    return (e.clientX - r.left) * (el.offsetWidth / r.width || 1);
+  };
   const finish = commit => {
     if (!d) return;
     const { target, prev } = d;
@@ -66,36 +74,34 @@ function slidingList(el, { item, indicator, x, w, detailKey, drag }) {
     pointerHandledAt = performance.now();
     if (commit) select(target, { silent: target === prev });
     else select(prev, { silent: true });
+    mo?.press(false);
   };
   el.addEventListener("pointerdown", e => {
     const t = e.target.closest(item);
     if (!t || e.button > 0) return;
-    d = { id: e.pointerId, startX: e.clientX, target: t, prev: current(), moved: false, offset: 0 };
+    d = { id: e.pointerId, startX: e.clientX, start: local(e), target: t, prev: current(), moved: false, offset: 0 };
     try { el.setPointerCapture(e.pointerId); } catch {}
     el.classList.add("is-pressing");
+    if (mo) { mo.press(true); mo.to(t); }
   }, on);
   el.addEventListener("pointermove", e => {
     if (!d || e.pointerId !== d.id) return;
     if (e.buttons === 0) return finish(false); // released somewhere we never heard about
-    if (!drag) return;
-    const dx = e.clientX - d.startX;
-    if (!d.moved && Math.abs(dx) > 6) {
+    if (!mo) return;
+    if (!d.moved && Math.abs(e.clientX - d.startX) > 6) {
       d.moved = true;
       el.classList.add("is-dragging");
-      const cur = d.prev;
-      d.offset = d.startX - el.getBoundingClientRect().left - cur.offsetLeft - cur.offsetWidth / 2;
+      d.offset = d.start - centre(d.target);
     }
     if (!d.moved) return;
-    const r = el.getBoundingClientRect(), bw = ind.offsetWidth, list = items();
-    const pad = list[0].offsetLeft;
-    const pos = Math.min(Math.max(e.clientX - r.left - d.offset - bw / 2, pad), r.width - pad - bw);
-    el.style.setProperty(x, pos + "px");
-    const centre = pos + bw / 2;
-    const hit = list.find(t => centre >= t.offsetLeft && centre < t.offsetLeft + t.offsetWidth);
+    const list = items();
+    const c = Math.min(Math.max(local(e) - d.offset, centre(list[0])), centre(list.at(-1)));
+    mo.drag(c);
+    const hit = list.find(t => c >= t.offsetLeft && c < t.offsetLeft + t.offsetWidth);
     if (hit && hit !== d.target) {
       d.target = hit;
       list.forEach(t => t.setAttribute("aria-selected", t === hit));
-      el.style.setProperty(w, hit.offsetWidth + "px");
+      mo.width(hit);
     }
   }, on);
   el.addEventListener("pointerup", e => {
@@ -124,7 +130,120 @@ function slidingList(el, { item, indicator, x, w, detailKey, drag }) {
   return {
     select: i => { const t = items()[i]; if (t) select(t); },
     get index() { return items().indexOf(current()); },
-    destroy: () => { ac.abort(); ro.disconnect(); },
+    destroy: () => { ac.abort(); ro.disconnect(); mo?.destroy(); },
+  };
+}
+
+/* Tab bar motion, measured frame by frame from iOS 26/27 system apps:
+ * at rest the selection is a flat grey capsule; pressed, it swells into a
+ * clear glass lens taller than the bar (≈1.2× bar height, 1.13× tab width)
+ * while the whole bar grows ≈8%; moving, the lens stretches along its
+ * velocity and squashes vertically, overshoots and wobbles in width;
+ * ≈0.35 s after it settles it sinks back into the grey capsule (≈0.1 s).
+ * Driven by damped springs (response / damping ratio, like SwiftUI). */
+const springK = (response, damping) => [(2 * Math.PI / response) ** 2, 4 * Math.PI * damping / response];
+const SPRING = {
+  slide: springK(.42, .7), follow: springK(.13, .95), width: springK(.3, .55),
+  lift: springK(.2, .82), sink: springK(.16, 1),
+};
+
+function tabMotion(el, pill) {
+  const lensEl = document.createElement("span");
+  lensEl.className = "krs-tabbar__lens";
+  lensEl.setAttribute("aria-hidden", "true");
+  el.append(lensEl);
+  const f = lensSupported() && lensWanted() ? lensFilter() : null;
+  if (f) { lensEl.style.setProperty("--krs-lens", `url(#${f.id})`); lensEl.classList.add("krs-has-lens"); }
+
+  const X = { p: 0, v: 0, t: 0 }, W = { p: 0, v: 0, t: 0 }, L = { p: 0, v: 0, t: 0 };
+  let pressed = false, dragging = false, raf = 0, last = 0, settledAt = 0, mapKey = "";
+  const step = (s, [k, c], h) => { s.v += (-k * (s.p - s.t) - c * s.v) * h; s.p += s.v * h; };
+  const clamp01 = v => Math.min(Math.max(v, 0), 1);
+
+  const render = () => {
+    const H = el.clientHeight, pad = parseFloat(getComputedStyle(el).paddingTop) || 0;
+    const lift = Math.max(L.p, 0), l1 = clamp01(lift);
+    const s = Math.min(Math.abs(X.v) / 1500, 1) * (.35 + .65 * l1); // velocity stretch
+    const lensH = H * 1.2, pillH = H - 2 * pad;
+    const w = W.p * (1 + .13 * lift) * (1 + .32 * s);
+    const h = (pillH + (lensH - pillH) * lift) * (1 - .22 * s);
+    const tf = `translate(${(X.p - w / 2).toFixed(2)}px, ${(-h / 2).toFixed(2)}px)`;
+    for (const n of [pill, lensEl]) { n.style.width = w.toFixed(2) + "px"; n.style.height = h.toFixed(2) + "px"; n.style.transform = tf; }
+    pill.style.opacity = 1 - l1;
+    lensEl.style.opacity = l1;
+    lensEl.style.visibility = l1 < .01 ? "hidden" : "visible";
+    el.style.scale = lift > .001 ? String(1 + .08 * lift) : "";
+    if (f && l1 >= .01) {
+      for (const n of [f.filter, f.img]) {
+        n.setAttribute("x", 0); n.setAttribute("y", 0);
+        n.setAttribute("width", w.toFixed(1)); n.setAttribute("height", h.toFixed(1));
+      }
+    }
+  };
+  // One map, drawn ahead of time at the lens's resting size (so it is decoded
+  // before the first press); while the lens stretches only the filter is resized.
+  const ensureMap = () => {
+    if (!f) return;
+    const lw = Math.round(W.t * 1.13), lh = Math.round(el.clientHeight * 1.2);
+    if (!lw || !lh) return;
+    const strength = parseFloat(getComputedStyle(lensEl).getPropertyValue("--krs-glass-lens")) || 0;
+    const key = [lw, lh, strength].join();
+    if (key === mapKey) return;
+    mapKey = key;
+    const e = Math.max(6, Math.min(14, lh * .18));
+    f.img.setAttribute("href", lensMap(lw, lh, lh / 2, e));
+    f.disp.setAttribute("scale", (-e * 1.2 * strength).toFixed(1));
+  };
+
+  const frame = now => {
+    const dt = Math.min(.034, (now - last) / 1000 || .016);
+    last = now;
+    const n = Math.ceil(dt / .004), hh = dt / n;
+    for (let i = 0; i < n; i++) {
+      step(X, dragging ? SPRING.follow : SPRING.slide, hh);
+      step(W, SPRING.width, hh);
+      step(L, L.t > L.p ? SPRING.lift : SPRING.sink, hh);
+    }
+    const still = Math.abs(X.p - X.t) < .5 && Math.abs(X.v) < 25 && Math.abs(W.p - W.t) < .5;
+    if (!pressed && L.t === 1) { // released: sink once the lens has come to rest
+      if (still) { settledAt ||= now; if (now - settledAt > 350) L.t = 0; } else settledAt = 0;
+    }
+    const done = still && !pressed && L.t === 0 && Math.abs(L.p) < .002 && Math.abs(L.v) < .02;
+    if (done) { X.p = X.t; W.p = W.t; L.p = 0; X.v = W.v = L.v = 0; }
+    render();
+    raf = done ? 0 : requestAnimationFrame(frame);
+  };
+  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+
+  return {
+    to(t, instant) {
+      X.t = t.offsetLeft + t.offsetWidth / 2;
+      W.t = t.offsetWidth;
+      dragging = false;
+      ensureMap();
+      if (instant || reduceMotion()) {
+        X.p = X.t; W.p = W.t; X.v = W.v = 0;
+        if (!raf) render();
+        return;
+      }
+      kick();
+    },
+    width(t) { W.t = t.offsetWidth; kick(); },
+    drag(c) { dragging = true; X.t = c; kick(); },
+    press(down) {
+      pressed = down;
+      if (!down) dragging = false;
+      if (reduceMotion()) return;
+      if (down) { L.t = 1; settledAt = 0; }
+      kick();
+    },
+    destroy() {
+      cancelAnimationFrame(raf);
+      lensEl.remove();
+      f?.filter.remove();
+      el.style.scale = "";
+      for (const k of ["width", "height", "transform", "opacity"]) pill.style.removeProperty(k);
+    },
   };
 }
 
@@ -133,7 +252,7 @@ function slidingList(el, { item, indicator, x, w, detailKey, drag }) {
  */
 export function tabbar(el) {
   if (el._krs) return el._krs;
-  const h = slidingList(el, { item: ".krs-tab", indicator: "krs-tabbar__bubble", x: "--krs-tab-x", w: "--krs-tab-w", detailKey: "tab", drag: true });
+  const h = slidingList(el, { item: ".krs-tab", indicator: "krs-tabbar__bubble", x: "--krs-tab-x", w: "--krs-tab-w", detailKey: "tab", motion: tabMotion });
   if (!h) return;
   const destroy = h.destroy;
   h.destroy = () => { destroy(); delete el._krs; };
@@ -143,7 +262,7 @@ export function tabbar(el) {
 /* ───────────── Segmented control ───────────── */
 export function segmented(el) {
   if (el._krs) return el._krs;
-  const h = slidingList(el, { item: ".krs-segment", indicator: "krs-segmented__thumb", x: "--krs-seg-x", w: "--krs-seg-w", detailKey: "segment", drag: false });
+  const h = slidingList(el, { item: ".krs-segment", indicator: "krs-segmented__thumb", x: "--krs-seg-x", w: "--krs-seg-w", detailKey: "segment" });
   if (!h) return;
   const destroy = h.destroy;
   h.destroy = () => { destroy(); delete el._krs; };
@@ -302,9 +421,8 @@ const radius = (v, w, h) => {
   return v.trim().endsWith("%") ? n / 100 * Math.min(w, h) : n;
 };
 
-export function lens(el) {
-  if (el._krsLens) return el._krsLens;
-  if (!lensSupported() || !lensWanted()) return;
+// One <filter> in a shared hidden <svg>: feImage (the map) drives feDisplacementMap.
+function lensFilter() {
   const ns = "http://www.w3.org/2000/svg";
   if (!lensDefs?.isConnected) {
     const svg = document.createElementNS(ns, "svg");
@@ -323,6 +441,13 @@ export function lens(el) {
     `<feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="B"/>`;
   lensDefs.append(filter);
   const [img, disp] = filter.children;
+  return { id, filter, img, disp };
+}
+
+export function lens(el) {
+  if (el._krsLens) return el._krsLens;
+  if (!lensSupported() || !lensWanted()) return;
+  const { id, filter, img, disp } = lensFilter();
 
   let last = "";
   const build = () => {
