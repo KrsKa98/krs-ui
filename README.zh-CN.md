@@ -165,6 +165,10 @@ npx serve .
 
 打开 `/demo/`，滚动照片、拖动 Tab 栏，看玻璃边缘。也可以直接打开[在线演示](https://krska98.github.io/krs-ui/)（用 Chrome 或 Edge 才能看到折射）。
 
+## 在任何网站上试试
+
+[**Krs Glass**](https://github.com/KrsKa98/krs-glass) 是基于 Krs UI 做的 Chrome 插件，能把任何网站（从 YouTube 到 Reddit）的导航栏、菜单和按钮变成同样会折射的液态玻璃。
+
 ## 致谢
 
 `demo/photos/` 里的照片来自 [Pexels](https://www.pexels.com)，按 [Pexels 许可](https://www.pexels.com/license/) 使用，不属于 MIT 许可范围，也不在 npm 包里。Pexels 照片编号：16844681、41339830、31854533、33954058、22940236、33562216、10081951、34882731。

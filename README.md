@@ -165,6 +165,10 @@ npx serve .
 
 Open `/demo/`. Scroll the photos, drag the tab bar, watch the edges. Or skip this and open the [live demo](https://krska98.github.io/krs-ui/) (Chrome or Edge shows the refraction).
 
+## Try it on any website
+
+[**Krs Glass**](https://github.com/KrsKa98/krs-glass) is a Chrome extension built on Krs UI. It turns the bars, menus and buttons of any website, from YouTube to Reddit, into Liquid Glass with the same refraction.
+
 ## Credits
 
 Photos in `demo/photos/` are from [Pexels](https://www.pexels.com) under the [Pexels License](https://www.pexels.com/license/). They are not covered by the MIT license and are not part of the npm package. Pexels photo IDs: 16844681, 41339830, 31854533, 33954058, 22940236, 33562216, 10081951, 34882731.
