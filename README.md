@@ -2,7 +2,7 @@
 
 <p align="center"><b>Real Liquid Glass for the web.</b><br>Not another blur.</p>
 
-<p align="center"><a href="README.zh-CN.md">中文</a></p>
+<p align="center"><a href="https://krska98.github.io/krs-ui/"><b>Live demo</b></a> · <a href="README.zh-CN.md">中文</a></p>
 
 <p align="center">
   <img src="docs/hero.webp" alt="Krs UI: photos scrolling under a glass tab bar whose edges bend them, the selection lifted into a glass lens and dragged across tabs, a glass sheet dragged closed" width="380">
@@ -163,7 +163,7 @@ Then ask for "an iOS-style landing page" or "a Liquid Glass dashboard" and it us
 npx serve .
 ```
 
-Open `/demo/`. Scroll the photos, drag the tab bar, watch the edges.
+Open `/demo/`. Scroll the photos, drag the tab bar, watch the edges. Or skip this and open the [live demo](https://krska98.github.io/krs-ui/) (Chrome or Edge shows the refraction).
 
 ## Credits
 

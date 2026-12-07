@@ -2,7 +2,7 @@
 
 <p align="center"><b>网页上真正的液态玻璃。</b><br>不是又一个模糊滤镜。</p>
 
-<p align="center"><a href="README.md">English</a></p>
+<p align="center"><a href="https://krska98.github.io/krs-ui/"><b>在线演示</b></a> · <a href="README.md">English</a></p>
 
 <p align="center">
   <img src="docs/hero.webp" alt="Krs UI：照片在玻璃 Tab 栏下滚动、边缘被弯折，选中块鼓成玻璃透镜、拖动切换 Tab，下拉关闭玻璃弹窗" width="380">
@@ -163,7 +163,7 @@ mkdir -p ~/.claude/skills && cp -r node_modules/krs-ui/skill/krs-ui ~/.claude/sk
 npx serve .
 ```
 
-打开 `/demo/`，滚动照片、拖动 Tab 栏，看玻璃边缘。
+打开 `/demo/`，滚动照片、拖动 Tab 栏，看玻璃边缘。也可以直接打开[在线演示](https://krska98.github.io/krs-ui/)（用 Chrome 或 Edge 才能看到折射）。
 
 ## 致谢
 
